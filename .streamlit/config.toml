@@ -1,0 +1,29 @@
+# Streamlit settings for the Smart Lost & Found app.
+#
+# Design system ("AI-Native UI": minimal chrome, conversational):
+#   primary violet #7C3AED (5.7:1 on white), deep-indigo text #1E1B4B,
+#   soft violet surfaces, Inter, rounded corners, pill-shaped buttons.
+
+[server]
+maxUploadSize = 10        # MB; photos only
+
+[client]
+toolbarMode = "minimal"   # hides the developer "Deploy" button
+# Students see a short generic message instead of a code traceback; the full
+# error still prints in the terminal and goes to logs/app.log. While developing,
+# change this to "full" to see tracebacks in the browser.
+showErrorDetails = "none"
+showErrorLinks = false    # no "Ask Google / Ask ChatGPT" links under errors
+
+[theme]
+base = "light"
+primaryColor = "#7C3AED"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F3FF"
+textColor = "#1E1B4B"
+linkColor = "#6D28D9"
+borderColor = "#DDD6FE"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+baseRadius = "0.75rem"
+buttonRadius = "full"
+paddingTop = "2rem"       # default is ~6rem; matters on a phone
