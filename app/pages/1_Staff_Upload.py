@@ -56,7 +56,6 @@ if st.session_state.get("detected_photo") != photo_key:
 detections = st.session_state["detections"]
 
 
-
 def explain_category(det: dict) -> None:
     """Tell staff how the suggested category was chosen, so they can judge it."""
     named_by, yolo_category = det.get("named_by"), det.get("yolo_category")
@@ -106,7 +105,7 @@ with form_column:
 
     detected_category = selected["category"] if selected else config.OTHER_CATEGORY
     detected_colour = colour.dominant_colour(item_crop)
-    colours = list(config.COLOUR_PALETTE)
+    colours = config.COLOURS
 
     # ---- 4. Auto-filled form ----------------------------------------------- #
     # The key includes the photo and choice so the defaults refresh with them.
@@ -125,8 +124,16 @@ with form_column:
         save = st.form_submit_button("Save item", type="primary")
 
 if save:
-    # If staff overrode the detected category, the model did not produce it.
+    # Did the model choose this category, or did staff pick a different one?
     model_category = selected is not None and category == selected["category"]
+    # Record which model found it: "custom" / "coco" (YOLO), "+clip" if CLIP
+    # renamed a YOLO box, "clip" (CLIP named the whole photo) or "manual".
+    if not model_category:
+        detector_name = "manual"
+    else:
+        detector_name = selected["source"]
+        if selected.get("named_by") == "clip" and selected["source"] != "clip":
+            detector_name += "+clip"
     record = {
         "category": category,
         "colour": item_colour,
@@ -134,10 +141,7 @@ if save:
         "location_found": location,
         "date_found": date_found,
         "confidence": selected["confidence"] if model_category else 0.0,
-        # e.g. "custom", "coco+clip" (YOLO box, CLIP name), "clip", "manual"
-        "detector": (selected["source"] + ("+clip" if selected.get("named_by") == "clip"
-                                           and selected["source"] != "clip" else "")
-                     if model_category else "manual"),
+        "detector": detector_name,
     }
     try:
         item_id = storage.add_found_item(record, image, item_crop)

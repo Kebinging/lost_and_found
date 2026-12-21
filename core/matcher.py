@@ -167,6 +167,7 @@ def find_matches(
                 if has_embedding else 0.0
             )
 
+        # Final score = weighted average of the parts (weights add up to 1).
         score = sum(weights[name] * components[name] for name in weights)
         if score >= threshold:
             matches.append(Match(

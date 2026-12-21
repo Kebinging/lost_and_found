@@ -98,22 +98,25 @@ def _coco_category(class_name: str) -> str | None:
 def _run_model(model, image: Image.Image, source: str) -> list[Detection]:
     """Run one model and convert its boxes to ``Detection`` dicts."""
     to_category = _custom_category if source == "custom" else _coco_category
+    # conf= makes YOLO itself drop weak boxes, so no extra check is needed below.
     result = model.predict(image, conf=config.DETECTION_CONF, verbose=False)[0]
 
     detections: list[Detection] = []
     for box in result.boxes:
         category = to_category(result.names[int(box.cls[0])])
-        confidence = float(box.conf[0])
-        if category is None or confidence < config.DETECTION_CONF:
+        if category is None:  # a COCO class we don't care about (e.g. "person")
             continue
         x1, y1, x2, y2 = (int(round(v)) for v in box.xyxy[0].tolist())
-        detections.append(Detection(category=category, confidence=confidence,
+        detections.append(Detection(category=category, confidence=float(box.conf[0]),
                                     bbox=(x1, y1, x2, y2), source=source))
     return detections
 
 
 def iou(a: BBox, b: BBox) -> float:
-    """Intersection-over-union of two ``(x1, y1, x2, y2)`` boxes."""
+    """How much two ``(x1, y1, x2, y2)`` boxes overlap, from 0 (not at all) to 1 (same box).
+
+    "Intersection over union": the shared area divided by the total area covered.
+    """
     ix1, iy1 = max(a[0], b[0]), max(a[1], b[1])
     ix2, iy2 = min(a[2], b[2]), min(a[3], b[3])
     intersection = max(0, ix2 - ix1) * max(0, iy2 - iy1)

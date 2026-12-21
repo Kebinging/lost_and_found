@@ -45,16 +45,20 @@ ROBOFLOW_PROJECT = "lost-and-found-nlb4x-e6ayk"
 ROBOFLOW_VERSION = 2
 
 
-def download_dataset(raw_dir: Path) -> None:
-    """Download the dataset in YOLOv8 format into ``raw_dir``."""
+def download_roboflow(workspace: str, project: str, version: int, folder: Path) -> None:
+    """Download one Roboflow dataset in YOLOv8 format into ``folder``.
+
+    Also used by merge_datasets.py. The API key is read from the
+    ROBOFLOW_API_KEY environment variable so it never ends up in a file.
+    """
     api_key = os.environ.get("ROBOFLOW_API_KEY")
     if not api_key:
         raise SystemExit("Set the ROBOFLOW_API_KEY environment variable first "
                          "(never write the key into a file).")
     from roboflow import Roboflow  # optional dependency: pip install roboflow
 
-    project = Roboflow(api_key=api_key).workspace(ROBOFLOW_WORKSPACE).project(ROBOFLOW_PROJECT)
-    project.version(ROBOFLOW_VERSION).download("yolov8", location=str(raw_dir))
+    dataset = Roboflow(api_key=api_key).workspace(workspace).project(project)
+    dataset.version(version).download("yolov8", location=str(folder))
 
 
 def find_data_yaml(raw_dir: Path) -> Path:
@@ -215,7 +219,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.download:
-        download_dataset(args.raw)
+        download_roboflow(ROBOFLOW_WORKSPACE, ROBOFLOW_PROJECT, ROBOFLOW_VERSION, args.raw)
     print_summary(prepare(args.raw, args.out, args.seed), args.out)
 
 

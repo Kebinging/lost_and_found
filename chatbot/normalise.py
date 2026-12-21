@@ -125,7 +125,7 @@ def slot_vocabulary() -> frozenset[str]:
     phrases = [w for words in config.CATEGORY_SYNONYMS.values() for w in words]
     phrases += [w for words in config.COLOUR_SYNONYMS.values() for w in words]
     phrases += [w for words in config.LOCATION_SYNONYMS.values() for w in words]
-    phrases += config.CATEGORIES + list(config.COLOUR_PALETTE) + config.LOCATIONS
+    phrases += config.CATEGORIES + config.COLOURS + config.LOCATIONS
     return frozenset(_words(phrases))
 
 
@@ -217,13 +217,10 @@ def ensure_wordnet():
         return None
 
 
-_wordnet = ensure_wordnet
-
-
 @lru_cache(maxsize=4096)
 def is_english_word(word: str) -> bool:
     """True if ``word`` is a real English word according to WordNet."""
-    wordnet = _wordnet()
+    wordnet = ensure_wordnet()
     return bool(wordnet and wordnet.synsets(word))
 
 

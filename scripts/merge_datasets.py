@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import os
 import random
 import shutil
 import sys
@@ -86,19 +85,6 @@ def load_settings(path: Path = SOURCES_FILE) -> dict:
 def source_dir(source: dict) -> Path:
     path = Path(source.get("path") or Path("datasets") / "sources" / source["key"])
     return path if path.is_absolute() else ROOT / path
-
-
-def download_source(source: dict, folder: Path) -> None:
-    """Download one source from Roboflow (YOLOv8 format) into ``folder``."""
-    api_key = os.environ.get("ROBOFLOW_API_KEY")
-    if not api_key:
-        raise SystemExit("Set the ROBOFLOW_API_KEY environment variable first "
-                         "(never write the key into a file).")
-    from roboflow import Roboflow  # optional dependency: pip install roboflow
-
-    info = source["roboflow"]
-    project = Roboflow(api_key=api_key).workspace(info["workspace"]).project(info["project"])
-    project.version(info["version"]).download("yolov8", location=str(folder))
 
 
 def build_name_map(source_names: list[str], mapping: dict, key: str) -> dict[int, str | None]:
@@ -332,7 +318,9 @@ def main() -> None:
         if not has_dataset:
             if args.download and source.get("roboflow"):
                 print(f"Downloading {source['key']} ...")
-                download_source(source, folder)
+                info = source["roboflow"]
+                prepare_dataset.download_roboflow(info["workspace"], info["project"],
+                                                  info["version"], folder)
             else:
                 raise SystemExit(f"{folder} has no dataset. Download it (--download) or "
                                  f"remove / skip source {source['key']!r}.")

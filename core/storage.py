@@ -103,16 +103,21 @@ def _write_table(df: pd.DataFrame, path: Path, sheet: str) -> None:
         raise StorageError(f"Close {path.name} in Excel and try again.") from exc
 
 
+def _is_blank(value: Any) -> bool:
+    """True for an empty cell: None, "" or NaN (how pandas shows an empty cell)."""
+    return value is None or value == "" or (isinstance(value, float) and np.isnan(value))
+
+
 def _to_text(value: Any) -> str:
     """Spreadsheet cell -> clean string (empty cells become '')."""
-    if value is None or (isinstance(value, float) and np.isnan(value)):
+    if _is_blank(value):
         return ""
     return str(value).strip()
 
 
 def _to_date(value: Any) -> dt.date | None:
-    """Coerce a cell / user value to ``datetime.date`` (``None`` if empty)."""
-    if value is None or value == "" or (isinstance(value, float) and np.isnan(value)):
+    """Turn a cell / user value into a ``datetime.date`` (``None`` if empty)."""
+    if _is_blank(value):
         return None
     if isinstance(value, dt.datetime):
         return value.date()
@@ -123,8 +128,8 @@ def _to_date(value: Any) -> dt.date | None:
 
 
 def _to_datetime(value: Any) -> dt.datetime | None:
-    """Coerce a cell value to a naive ``datetime.datetime`` (``None`` if empty)."""
-    if value is None or value == "" or (isinstance(value, float) and np.isnan(value)):
+    """Turn a cell value into a ``datetime.datetime`` (``None`` if empty)."""
+    if _is_blank(value):
         return None
     parsed = pd.to_datetime(value, errors="coerce")
     return None if pd.isna(parsed) else parsed.to_pydatetime().replace(microsecond=0)
@@ -197,18 +202,6 @@ def init_storage() -> None:
         _write_table(pd.DataFrame(columns=CLAIM_COLUMNS), _claims_path(), CLAIMS_SHEET)
 
 
-def next_item_id() -> str:
-    """Return the next free item ID, e.g. ``LF-0001``."""
-    return _next_id(_read_table(_items_path(), ITEMS_SHEET, ITEM_COLUMNS)["item_id"],
-                    ITEM_ID_PREFIX)
-
-
-def next_claim_id() -> str:
-    """Return the next free claim ID, e.g. ``CL-0001``."""
-    return _next_id(_read_table(_claims_path(), CLAIMS_SHEET, CLAIM_COLUMNS)["claim_id"],
-                    CLAIM_ID_PREFIX)
-
-
 def add_found_item(record: dict, image: Image.Image, crop: Image.Image) -> str:
     """Save a found item and its photos; return the new item ID.
 
@@ -258,22 +251,30 @@ def load_found_items(status: str | None = None) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
+def _update_row(df: pd.DataFrame, id_column: str, row_id: str, fields: dict,
+                columns: list[str], statuses: list[str]) -> pd.DataFrame:
+    """Change some columns of the one row whose ``id_column`` is ``row_id``.
+
+    Shared by ``update_item`` and ``update_claim``. Refuses unknown columns,
+    changing the ID itself, an invalid status, or an ID that does not exist.
+    """
+    unknown = set(fields) - set(columns)
+    if unknown or id_column in fields:
+        raise ValueError(f"Cannot update field(s): {sorted(unknown or {id_column})}")
+    if "status" in fields and fields["status"] not in statuses:
+        raise ValueError(f"Invalid status: {fields['status']!r}")
+    mask = df[id_column] == row_id
+    if not mask.any():
+        raise KeyError(f"No record with ID {row_id!r}")
+    for column, value in fields.items():
+        df.loc[mask, column] = _to_date(value) if column == "date_found" else value
+    return df
+
+
 def update_item(item_id: str, **fields: Any) -> None:
     """Update columns of one found item, e.g. ``update_item("LF-0001", status="Claimed")``."""
-    unknown = set(fields) - set(ITEM_COLUMNS)
-    if unknown or "item_id" in fields:
-        raise ValueError(f"Cannot update item field(s): {sorted(unknown or {'item_id'})}")
-    if "status" in fields and fields["status"] not in config.ITEM_STATUSES:
-        raise ValueError(f"Invalid item status: {fields['status']!r}")
-
     df = _normalise_items(_read_table(_items_path(), ITEMS_SHEET, ITEM_COLUMNS))
-    mask = df["item_id"] == item_id
-    if not mask.any():
-        raise KeyError(f"No found item with ID {item_id!r}")
-    for column, value in fields.items():
-        if column == "date_found":
-            value = _to_date(value)
-        df.loc[mask, column] = value
+    df = _update_row(df, "item_id", item_id, fields, ITEM_COLUMNS, config.ITEM_STATUSES)
     _write_table(df, _items_path(), ITEMS_SHEET)
 
 
@@ -315,18 +316,8 @@ def load_claims() -> pd.DataFrame:
 
 def update_claim(claim_id: str, **fields: Any) -> None:
     """Update columns of one claim, e.g. ``update_claim("CL-0001", status="Verified")``."""
-    unknown = set(fields) - set(CLAIM_COLUMNS)
-    if unknown or "claim_id" in fields:
-        raise ValueError(f"Cannot update claim field(s): {sorted(unknown or {'claim_id'})}")
-    if "status" in fields and fields["status"] not in config.CLAIM_STATUSES:
-        raise ValueError(f"Invalid claim status: {fields['status']!r}")
-
     df = _normalise_claims(_read_table(_claims_path(), CLAIMS_SHEET, CLAIM_COLUMNS))
-    mask = df["claim_id"] == claim_id
-    if not mask.any():
-        raise KeyError(f"No claim with ID {claim_id!r}")
-    for column, value in fields.items():
-        df.loc[mask, column] = value
+    df = _update_row(df, "claim_id", claim_id, fields, CLAIM_COLUMNS, config.CLAIM_STATUSES)
     _write_table(df, _claims_path(), CLAIMS_SHEET)
 
 

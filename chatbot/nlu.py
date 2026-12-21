@@ -3,8 +3,9 @@
 Two jobs:
 
 * **Intent prediction** - which kind of message is this (greeting, lost-item
-  report, opening hours, ...)? A TF-IDF + LogisticRegression pipeline trained
-  on ``intents.json`` (see ``train_intents.py``).
+  report, opening hours, ...)? A small machine-learning model (TF-IDF turns
+  words into numbers, LogisticRegression picks the intent) trained on the
+  example sentences in ``intents.json`` (see ``train_intents.py``).
 * **Slot extraction** - pull the item category, colour, location and date out
   of free text using the keyword dictionaries in ``config`` and ``dateparser``.
 """
@@ -49,6 +50,8 @@ def _lemmatizer():
 
 def preprocess(text: str) -> str:
     """Lower-case, strip punctuation and lemmatise ``text``.
+
+    "Lemmatise" means reducing a word to its base form ("keys" -> "key").
 
     Used both when training the intent model and when predicting, so the two
     always see text in the same form.

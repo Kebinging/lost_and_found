@@ -2,14 +2,14 @@
 
 ``LostItemDialogue`` walks a student through reporting a lost item::
 
-    IDLE -> COLLECTING -> ASK_PHOTO -> SEARCHING -> RESULTS -> CLAIM_FORM -> DONE
+    IDLE -> COLLECTING -> ASK_PHOTO -> (search) -> CLAIM_FORM or DONE
 
-* COLLECTING - fill the slots (category is required; colour, date and
-  location may be answered with "not sure"), one follow-up question at a time.
-* ASK_PHOTO - optional reference photo of a similar item.
-* SEARCHING / RESULTS - run the matcher and announce the outcome.
+* COLLECTING - ask for the details ("slots"): item type is required; colour,
+  date and place may be answered with "not sure". One question at a time.
+* ASK_PHOTO - optional photo of a similar item, then the search runs.
 * CLAIM_FORM - on a match, collect name, student ID and contact, then create
-  a claim and hand out its reference.
+  a claim and give the student its reference number.
+* DONE - finished (no match, or the claim was sent).
 
 Every message is first normalised (short forms, chat words and typos are
 fixed, see ``chatbot/normalise.py``). When the bot is still unsure what the
@@ -41,8 +41,6 @@ from chatbot import nlu, normalise
 IDLE = "IDLE"
 COLLECTING = "COLLECTING"
 ASK_PHOTO = "ASK_PHOTO"
-SEARCHING = "SEARCHING"
-RESULTS = "RESULTS"
 CLAIM_FORM = "CLAIM_FORM"
 DONE = "DONE"
 
@@ -175,7 +173,7 @@ class LostItemDialogue:
         if self.stage == COLLECTING:
             return {
                 "category": list(config.CATEGORIES),
-                "colour": list(config.COLOUR_PALETTE) + ["Not sure"],
+                "colour": config.COLOURS + ["Not sure"],
                 "date_lost": ["Today", "Yesterday", "2 days ago", "Last week", "Not sure"],
                 "location": list(config.LOCATIONS) + ["Not sure"],
             }.get(self.state["pending_slot"], [])
@@ -458,7 +456,7 @@ class LostItemDialogue:
                 "You can upload one in the sidebar, or type \"no\" to continue."]
 
     # ------------------------------------------------------------------ #
-    # ASK_PHOTO / SEARCHING / RESULTS
+    # ASK_PHOTO and the search
     # ------------------------------------------------------------------ #
     def _photo_answer(self, text: str) -> list[str]:
         lowered = text.lower()
@@ -469,19 +467,15 @@ class LostItemDialogue:
         return ["Please upload a photo in the sidebar, or type \"no\" to search without one."]
 
     def _query(self) -> dict:
-        """Build the matcher query from the collected slots."""
+        """Build the matcher query: the collected slots ("not sure" becomes None),
+        the student's own words and their optional photo."""
         slots = {k: (None if v == UNKNOWN else v) for k, v in self.state["slots"].items()}
-        return {
-            "category": slots["category"],
-            "colour": slots["colour"],
-            "location": slots["location"],
-            "date_lost": slots["date_lost"],
-            "free_text": " ".join(self.state["description"]),
-            "photo_embedding": self.state["photo_embedding"],
-        }
+        return {**slots,
+                "free_text": " ".join(self.state["description"]),
+                "photo_embedding": self.state["photo_embedding"]}
 
     def _search(self) -> list[str]:
-        self.state["stage"] = SEARCHING
+        """Look for matching found items and tell the student the result."""
         find_matches = self._find_matches
         if find_matches is None:
             from core import matcher
@@ -490,7 +484,6 @@ class LostItemDialogue:
         matches = find_matches(self._query())
         # Keep only what the claim needs; explanations stay out of the session.
         self.state["matches"] = [{"item_id": m.item_id, "score": m.score} for m in matches]
-        self.state["stage"] = RESULTS
 
         if not matches:
             self.state["stage"] = DONE

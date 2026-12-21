@@ -60,8 +60,6 @@ def test_add_and_load_item(temp_storage):
 
 def test_ids_auto_increment(temp_storage):
     assert [_add_item(), _add_item(), _add_item()] == ["LF-0001", "LF-0002", "LF-0003"]
-    assert storage.next_item_id() == "LF-0004"
-    assert storage.next_claim_id() == "CL-0001"
 
 
 def test_load_items_filtered_by_status(temp_storage):

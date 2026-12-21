@@ -1,8 +1,10 @@
 """CLIP embeddings for images and text.
 
-CLIP maps pictures and sentences into the same 512-dimensional space, so a
-photo of a found item can be compared both with another photo and with a
-written description. The model is loaded once and reused.
+An "embedding" is a list of 512 numbers that describes what a picture (or a
+sentence) is about. CLIP makes them so that similar things get similar
+numbers, whether they are photos or text. So a photo of a found item can be
+compared with another photo AND with a written description like "black
+umbrella". The model is loaded once and reused.
 
 ``sentence-transformers`` (and PyTorch) are imported lazily so that modules
 which only need ``cosine`` - and the unit tests - do not pay the import cost.
@@ -41,7 +43,7 @@ def embed_text(text: str) -> np.ndarray:
 
 
 def cosine(a: np.ndarray, b: np.ndarray) -> float:
-    """Cosine similarity of two vectors (0.0 if either is all zeros)."""
+    """How alike two embeddings are: 1 = same direction, 0 = unrelated (0.0 if either is all zeros)."""
     a = np.asarray(a, dtype=np.float32).ravel()
     b = np.asarray(b, dtype=np.float32).ravel()
     norm = float(np.linalg.norm(a) * np.linalg.norm(b))

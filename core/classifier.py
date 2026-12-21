@@ -53,6 +53,8 @@ def scores_from_similarities(labels: list[str], similarities: np.ndarray) -> lis
     for label, similarity in zip(labels, similarities):
         best[label] = max(best.get(label, -1.0), float(similarity))
     categories = list(best)
+    # Softmax: turn raw scores into probabilities that add up to 1 (i.e. 100%).
+    # Subtracting the max first only stops the numbers getting too big.
     logits = config.CLIP_TEMPERATURE * np.array([best[c] for c in categories])
     probabilities = np.exp(logits - logits.max())
     probabilities /= probabilities.sum()
@@ -69,6 +71,7 @@ def classify(image: Image.Image, image_embedding: np.ndarray | None = None) -> l
 
         image_embedding = embedder.embed_image(image)
     labels, matrix = _prompt_embeddings()
+    # One multiplication compares the photo with every description at once.
     similarities = matrix @ np.asarray(image_embedding, dtype=np.float32).ravel()
     return scores_from_similarities(labels, similarities)
 

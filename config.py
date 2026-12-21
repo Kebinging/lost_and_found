@@ -142,22 +142,9 @@ CATEGORY_SYNONYMS = {
 # --------------------------------------------------------------------------- #
 # Colours
 # --------------------------------------------------------------------------- #
-# Named colour -> representative RGB. A detected colour is mapped to the
-# nearest entry (distance measured in LAB space, see core/colour.py).
-COLOUR_PALETTE = {
-    "Black": (0, 0, 0),
-    "White": (255, 255, 255),
-    "Grey": (128, 128, 128),
-    "Red": (215, 25, 30),
-    "Blue": (30, 70, 200),
-    "Green": (40, 160, 60),
-    "Yellow": (240, 220, 40),
-    "Orange": (240, 140, 30),
-    "Pink": (245, 130, 180),
-    "Purple": (130, 60, 170),
-    "Brown": (120, 75, 40),
-    "Silver": (192, 192, 192),
-}
+# Every colour name the system uses (core/colour.py picks one of these).
+COLOURS = ["Black", "White", "Grey", "Red", "Blue", "Green", "Yellow",
+           "Orange", "Pink", "Purple", "Brown", "Silver"]
 
 COLOUR_SYNONYMS = {
     "Black": ["black"],
