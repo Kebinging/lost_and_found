@@ -205,7 +205,8 @@ MAX_RESULTS = 3             # maximum matches returned to the chatbot
 DATE_WINDOW_DAYS = 30       # an item may be handed in up to this long after the loss
 INTENT_CONFIDENCE = 0.4     # below this the chatbot falls back
 
-# Matcher weights (each set sums to 1.0).
+# Matcher weights (each set sums to 1.0). If the student does not know the
+# colour or location, the matcher skips it and rescales the rest.
 MATCH_WEIGHTS_WITH_PHOTO = {"image": 0.40, "text": 0.25, "colour": 0.25, "location": 0.10}
 MATCH_WEIGHTS_NO_PHOTO = {"text": 0.45, "colour": 0.40, "location": 0.15}
 

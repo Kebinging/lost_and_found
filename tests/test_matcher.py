@@ -100,6 +100,29 @@ def test_similar_colour_scores_half(inventory):
         exact.score - 0.5 * config.MATCH_WEIGHTS_NO_PHOTO["colour"])
 
 
+@pytest.mark.parametrize("unknown", [
+    {"colour": None}, {"location": None}, {"colour": None, "location": None}])
+@pytest.mark.parametrize("photo", [None, _unit(0)])
+def test_unknown_answers_do_not_lower_the_score(inventory, unknown, photo):
+    results = find(_query(photo_embedding=photo, **unknown))
+    assert results[0].item_id == inventory["target"]
+    assert results[0].score == pytest.approx(1.0)
+
+
+def test_unknown_colour_still_rejects_a_different_item(inventory):
+    # Without a colour, the description and location must still fit.
+    ids = [m.item_id for m in find(_query(colour=None))]
+    assert ids == [inventory["target"]]
+
+
+def test_unknown_colour_rescales_the_other_weights(temp_storage):
+    _add("Key", "Silver", "Lab", LOST_ON)  # no embedding, so only the location fits
+    result = find(_query(category="Key", colour=None, location="Lab"), threshold=0.0)[0]
+    weights = config.MATCH_WEIGHTS_NO_PHOTO
+    assert result.score == pytest.approx(
+        weights["location"] / (weights["text"] + weights["location"]), abs=1e-4)
+
+
 def test_photo_changes_the_weights(inventory):
     result = find(_query(photo_embedding=_unit(0)), threshold=0.0)[0]
     assert result.item_id == inventory["target"]

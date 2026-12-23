@@ -229,6 +229,8 @@ university's details.
    - with a photo: `0.40 image + 0.25 text + 0.25 colour + 0.10 location`
    - without: `0.45 text + 0.40 colour + 0.15 location`
    - colour: 1 same, 0.5 similar (Black/Grey/Silver, Blue/Purple, Red/Pink/Orange), 0 otherwise
+   - a colour or location the student does not know ("not sure") is left out and the
+     remaining weights are rescaled to add up to 1, so it does not lower the score
 3. Items scoring at least `MATCH_THRESHOLD` (0.55) are returned, at most `MAX_RESULTS` (3).
 
 CLIP's raw text-to-image cosine similarity sits in a narrow band (about 0.15-0.35), so it

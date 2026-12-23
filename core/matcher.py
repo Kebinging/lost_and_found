@@ -6,7 +6,8 @@ Pipeline (see ``find_matches``):
 2. Hard filters - the category must match, and the item must have been handed
    in between one day before the loss and ``DATE_WINDOW_DAYS`` after it.
 3. Score every remaining item between 0 and 1 from image similarity (if the
-   student uploaded a photo), text similarity, colour and location.
+   student uploaded a photo), text similarity, colour and location. A colour
+   or location the student did not know is left out instead of scoring 0.
 4. Return the items scoring at least ``MATCH_THRESHOLD``, best first.
 
 The explanations attached to each match are for staff and debugging only and
@@ -138,6 +139,12 @@ def find_matches(
     photo_embedding = query.get("photo_embedding")
     weights = (config.MATCH_WEIGHTS_WITH_PHOTO if photo_embedding is not None
                else config.MATCH_WEIGHTS_NO_PHOTO)
+    # "Not sure" must not count against the student: skip what they could not
+    # answer, then rescale the remaining weights so they still add up to 1.
+    weights = {name: weight for name, weight in weights.items()
+               if name not in ("colour", "location") or query.get(name)}
+    total = sum(weights.values())
+    weights = {name: weight / total for name, weight in weights.items()}
 
     text_embedding = None
     free_text = (query.get("free_text") or "").strip() or _default_free_text(query)
