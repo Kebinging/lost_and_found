@@ -1,8 +1,8 @@
 """Object detection with two YOLO models.
 
-* The **custom** model (``models/best.pt``) is trained on the Roboflow
-  "Lost and Found" dataset: Bottle, Umbrella, Calculator, Charger, Key.
-* The **COCO** model (``models/yolo11n.pt``) adds Phone, Bag, Laptop, Book
+* The **custom** model (``models/best.pt``) is trained on several
+  combined Roboflow datasets: every category except Clothing and Other.
+* The **COCO** model (``models/yolo11n.pt``) helps with Phone, Bag, Laptop, Book
   (and can also see bottles and umbrellas).
 
 Both models run on every image. Their results are converted to the unified
@@ -11,7 +11,7 @@ never needs to know which model found an object.
 
 YOLO can only name the classes it was trained on, so each detected object is
 then also shown to CLIP (``core/classifier.py``), which can recognise items
-YOLO has never seen (earbuds, ID cards, ...). If YOLO finds nothing at all,
+YOLO has never seen (clothing, for example). If YOLO finds nothing at all,
 CLIP looks at the whole photo. Items neither model is sure about become
 "Other".
 """

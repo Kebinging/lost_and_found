@@ -23,7 +23,7 @@ DATA_YAML = DATASET_DIR / "data.yaml"
 
 # Models
 MODELS_DIR = PROJECT_ROOT / "models"
-CUSTOM_MODEL_PATH = MODELS_DIR / "best.pt"            # trained on the Roboflow dataset
+CUSTOM_MODEL_PATH = MODELS_DIR / "best.pt"            # trained on the combined datasets
 COCO_MODEL_PATH = MODELS_DIR / "yolo11n.pt"           # COCO-pretrained, auto-downloaded
 
 # Runtime data
@@ -54,14 +54,14 @@ SPLIT_SEED = 42
 # Categories
 # --------------------------------------------------------------------------- #
 # Unified category names used everywhere (storage, UI, chatbot, matcher).
-# YOLO detects the first group; CLIP (core/classifier.py) can name all of
+# YOLO detects most of them; CLIP (core/classifier.py) can name all of
 # them from a picture without training. "Other" is for anything else and is
 # always last.
 CATEGORIES = [
-    "Bottle", "Umbrella", "Calculator", "Charger", "Key",   # custom YOLO model
-    "Phone", "Bag", "Laptop", "Book",                        # COCO YOLO model
-    "Earbuds", "ID Card", "Wallet", "Spectacles", "Watch",   # CLIP only (for now)
-    "Stationery", "Clothing", "Toy",
+    "Bottle", "Umbrella", "Calculator", "Charger", "Key",   # custom YOLO (original 5)
+    "Phone", "Bag", "Laptop", "Book",                        # custom + COCO YOLO
+    "Earbuds", "ID Card", "Wallet", "Spectacles", "Watch",   # custom YOLO
+    "Stationery", "Clothing", "Toy",                         # Clothing: CLIP only
     "Other",
 ]
 OTHER_CATEGORY = "Other"

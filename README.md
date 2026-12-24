@@ -28,8 +28,8 @@ Student chat ──> intent + slots ──> follow-up questions ──> matcher 
 
 | Part | Technology |
 |---|---|
-| Object detection | Ultralytics YOLO11: custom model (Bottle, Umbrella, Calculator, Charger, Key) + COCO `yolo11n.pt` (Phone, Bag, Laptop, Book) |
-| Naming items YOLO was not trained on | CLIP zero-shot classification (Earbuds, ID Card, Wallet, Spectacles, Watch, Stationery, Clothing, Toy), else "Other" |
+| Object detection | Ultralytics YOLO11: custom model `best.pt` (16 classes: every category except Clothing and Other) + COCO `yolo11n.pt` (Phone, Bag, Laptop, Book, Bottle, Umbrella and a few more) |
+| Naming items YOLO was not trained on | CLIP zero-shot classification (Clothing, or any item YOLO misses), else "Other" |
 | Colour extraction | OpenCV + scikit-learn KMeans, colour named from hue / saturation / brightness |
 | Image / text similarity | `sentence-transformers` CLIP (`clip-ViT-B-32`) |
 | Intent classifier | TF-IDF + LogisticRegression trained on `chatbot/intents.json` |
@@ -79,13 +79,14 @@ The first run downloads the COCO weights (`models/yolo11n.pt`, ~5 MB), the CLIP 
 | Claims | staff (PIN) | Review a claim next to its item, verify or reject it |
 
 **Without `models/best.pt`** the app still runs, but only the COCO categories are
-detected (phone, bag, laptop, book, bottle, umbrella). Train the custom model to add
-calculator, charger and key.
+detected (phone, bag, laptop, book, bottle, umbrella, plus teddy bears and scissors).
+The custom model adds calculator, charger, key, earbuds, ID card, wallet, spectacles,
+watch and stationery.
 
 ## Items outside the trained classes
 
 YOLO can only report the classes it was trained on: an item outside them is either
-missed or forced into the nearest class (earbuds become a "Charger"). So every detected
+missed or forced into the nearest class (a jacket could become a "Bag"). So every detected
 object - or the whole photo, if YOLO finds nothing - is also shown to **CLIP**, which
 compares the picture with written descriptions of every category
 (`config.CATEGORY_PROMPTS`, e.g. "a photo of wireless earbuds") without any training
@@ -107,7 +108,7 @@ real items and adjust them.
 
 ## Train on a combined dataset
 
-To let YOLO itself detect the new categories, combine several datasets. The sources and
+The included `best.pt` was trained this way, so YOLO detects 16 categories itself. The sources and
 how each one's class names map onto our categories are listed in `dataset_sources.yaml`
 (the original dataset plus earbuds, student ID, wallet, glasses and desk-object datasets
 from Roboflow Universe; check each page's licence and latest version before training).
@@ -126,14 +127,28 @@ categories a source does not cover.
 Train on Colab with `notebooks/train_combined.ipynb` (or locally with
 `python scripts/train.py --data datasets/combined/data.yaml`).
 
-**Your own photos matter most.** The current model scores 99% mAP50 on its own test
-images but worse on photos taken on campus, because they look different (background,
-lighting, camera). Label 100-200 photos of real items (Roboflow or Label Studio, YOLO
+**Results of the included model** (YOLO11n, 80 epochs, 10,247 images split 70 / 20 / 10):
+
+| Split | Precision | Recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|
+| Validation | 0.772 | 0.712 | 0.732 | 0.559 |
+| Test | 0.830 | 0.682 | 0.726 | 0.549 |
+
+It is strongest on ID cards, calculators and spectacles (test mAP50 0.99 or higher) and
+weak on phones (0.377) and books (0.169). Toy had only 3 training examples, so its
+score means nothing.
+
+**Your own photos matter most.** The test images come from the same online datasets as
+the training images. Photos taken on campus look different (background, lighting,
+camera), so expect lower scores there. Label 100-200 photos of real items (Roboflow or Label Studio, YOLO
 format), put them in `datasets/sources/campus` and enable that source: with
 `split: real_test` they become a separate real-world test set, the fairest number to
 report. Once you have enough, also add a second batch to training.
 
-## Train the custom model
+## Train the original 5-class model
+
+This is the earlier version, trained on one dataset. Following these steps replaces the
+included 16-class `best.pt`, so keep a copy of it first.
 
 Dataset: [Lost and Found (rnomo), version 2](https://universe.roboflow.com/rnomo/lost-and-found-nlb4x-e6ayk/dataset/2)
 on Roboflow Universe - 4,546 images, classes `Bottle, Umbrella, Calculator, Charger, Key, None`.
@@ -216,8 +231,8 @@ set of messy messages and run the same script on them.
 WordNet (used for lemmatisation and to protect real words) is downloaded into the
 project's `nltk_data/` folder on first use.
 
-The opening hours in `intents.json` are placeholders; replace them with your
-university's details.
+The opening hours (Monday to Friday, 9 am to 5 pm) and counter location are set in
+`intents.json`.
 
 ## How matching works
 
@@ -266,7 +281,7 @@ lost_and_found/
 │   ├── evaluate.py         # metrics + confusion matrix on the test split
 │   ├── evaluate_chatbot.py # chatbot accuracy on messy messages, before vs after
 │   └── seed_demo_data.py   # add ~15 demo found items
-├── models/                 # best.pt (you train it) and yolo11n.pt (auto-downloaded)
+├── models/                 # best.pt (included) and yolo11n.pt (auto-downloaded)
 ├── data/                   # created at runtime, NOT committed
 │   ├── found_items.xlsx, claims.xlsx
 │   ├── images/, crops/
