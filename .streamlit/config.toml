@@ -1,0 +1,4 @@
+# Do not scan every library for code changes: that is very slow with the AI
+# libraries. After editing the code, restart the app to see the change.
+[server]
+fileWatcherType = "none"

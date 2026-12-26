@@ -8,6 +8,8 @@ adds the ``app/`` folder) and then calls ``setup_page``.
 from __future__ import annotations
 
 import hmac
+import logging
+import threading
 
 import streamlit as st
 
@@ -15,6 +17,27 @@ from core import storage
 
 APP_TITLE = "Smart Lost & Found"
 APP_ICON = "🔎"
+
+logger = logging.getLogger(__name__)
+
+
+def _load_everything() -> None:
+    """Load every slow model, one after another (all at once would need too much memory)."""
+    from chatbot import nlu, normalise
+    from core import classifier, detector, embedder
+
+    for load in (normalise.ensure_wordnet, nlu.load_intent_model, detector.load_models,
+                 embedder.get_model, classifier._prompt_embeddings):
+        try:
+            load()
+        except Exception:  # the page that needs it will try again and show the problem
+            logger.exception("Warm-up step failed: %s", load.__name__)
+
+
+@st.cache_resource(show_spinner=False)
+def _start_warm_up() -> None:
+    """Load the models in the background once, so nobody waits on their first click."""
+    threading.Thread(target=_load_everything, daemon=True).start()
 
 
 def setup_page(subtitle: str | None = None) -> None:
@@ -31,6 +54,7 @@ def setup_page(subtitle: str | None = None) -> None:
     except storage.StorageError as error:
         st.error(str(error))
         st.stop()
+    _start_warm_up()
 
 
 def _configured_pin() -> str | None:

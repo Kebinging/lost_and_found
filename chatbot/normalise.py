@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 import config
+from core import load_once
 
 logger = logging.getLogger(__name__)
 
@@ -187,7 +188,7 @@ def _unzip_downloaded_wordnet() -> bool:
     return False
 
 
-@lru_cache(maxsize=1)
+@load_once
 def ensure_wordnet():
     """Return NLTK's WordNet corpus, downloading/unzipping it once; ``None`` if impossible.
 

@@ -12,20 +12,22 @@ which only need ``cosine`` - and the unit tests - do not pay the import cost.
 
 from __future__ import annotations
 
-from functools import lru_cache
-
 import numpy as np
 from PIL import Image
 
 import config
+from core import load_once
 
 
-@lru_cache(maxsize=1)
+@load_once
 def get_model():
     """Load the CLIP model once (downloads ~600 MB on first use)."""
     from sentence_transformers import SentenceTransformer
 
-    return SentenceTransformer(config.CLIP_MODEL_NAME)
+    try:  # already downloaded: skip the slow online check for updates
+        return SentenceTransformer(config.CLIP_MODEL_NAME, local_files_only=True)
+    except Exception:  # first run: download it
+        return SentenceTransformer(config.CLIP_MODEL_NAME)
 
 
 def embed_image(pil_image: Image.Image) -> np.ndarray:
@@ -35,8 +37,8 @@ def embed_image(pil_image: Image.Image) -> np.ndarray:
     return np.asarray(vector, dtype=np.float32)
 
 
-def embed_text(text: str) -> np.ndarray:
-    """Return the L2-normalised CLIP embedding of a piece of text."""
+def embed_text(text: str | list[str]) -> np.ndarray:
+    """Return the L2-normalised CLIP embedding of a text (one row each for a list)."""
     vector = get_model().encode(text, normalize_embeddings=True,
                                 convert_to_numpy=True, show_progress_bar=False)
     return np.asarray(vector, dtype=np.float32)

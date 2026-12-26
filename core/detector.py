@@ -19,12 +19,12 @@ CLIP looks at the whole photo. Items neither model is sure about become
 from __future__ import annotations
 
 import logging
-from functools import lru_cache
 from typing import NotRequired, TypedDict
 
 from PIL import Image, ImageDraw, ImageFont
 
 import config
+from core import load_once
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ class Detection(TypedDict):
     clip_scores: NotRequired[list[tuple[str, float]]]  # CLIP's top guesses
 
 
-@lru_cache(maxsize=1)
+@load_once
 def load_models() -> dict:
     """Load both YOLO models once and return ``{"custom": model | None, "coco": model}``.
 

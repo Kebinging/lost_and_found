@@ -104,7 +104,12 @@ with form_column:
         explain_category(selected)
 
     detected_category = selected["category"] if selected else config.OTHER_CATEGORY
-    detected_colour = colour.dominant_colour(item_crop)
+    # Remember the colour, so it is not worked out again on every click.
+    colour_key = (photo_key, selected["bbox"] if selected else None)
+    if st.session_state.get("colour_key") != colour_key:
+        st.session_state["detected_colour"] = colour.dominant_colour(item_crop)
+        st.session_state["colour_key"] = colour_key
+    detected_colour = st.session_state["detected_colour"]
     colours = config.COLOURS
 
     # ---- 4. Auto-filled form ----------------------------------------------- #

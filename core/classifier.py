@@ -20,15 +20,14 @@ the similarities into a probability per category.
 
 from __future__ import annotations
 
-from functools import lru_cache
-
 import numpy as np
 from PIL import Image
 
 import config
+from core import load_once
 
 
-@lru_cache(maxsize=1)
+@load_once
 def _prompt_embeddings() -> tuple[list[str], np.ndarray]:
     """Embed every category description once; return ``(category per row, matrix)``."""
     from core import embedder
@@ -38,8 +37,7 @@ def _prompt_embeddings() -> tuple[list[str], np.ndarray]:
         for prompt in prompts:
             labels.append(category)
             texts.append(config.CLIP_PROMPT_TEMPLATE.format(prompt))
-    matrix = np.vstack([embedder.embed_text(text) for text in texts])
-    return labels, matrix
+    return labels, embedder.embed_text(texts)  # all together is much faster than one by one
 
 
 def scores_from_similarities(labels: list[str], similarities: np.ndarray) -> list[tuple[str, float]]:

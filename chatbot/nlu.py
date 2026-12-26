@@ -16,10 +16,10 @@ import datetime as dt
 import logging
 import pickle
 import re
-from functools import lru_cache
 
 import config
 from chatbot import normalise
+from core import load_once
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ FALLBACK_INTENT = "fallback"
 # --------------------------------------------------------------------------- #
 # Text preprocessing
 # --------------------------------------------------------------------------- #
-@lru_cache(maxsize=1)
+@load_once
 def _lemmatizer():
     """Return an NLTK WordNet lemmatiser, or ``None`` if WordNet is unavailable.
 
@@ -66,7 +66,7 @@ def preprocess(text: str) -> str:
 # --------------------------------------------------------------------------- #
 # Intent prediction
 # --------------------------------------------------------------------------- #
-@lru_cache(maxsize=1)
+@load_once
 def load_intent_model():
     """Load the trained intent pipeline, training it first if it is missing.
 
